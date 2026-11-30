@@ -21,7 +21,7 @@
     "@types/node": "^22.0.0",
     "allure": "^3.33.0",
     "allure-cypress": "^3.14.0",
-    "cypress": "^14.0.0",
+    "cypress": "^15.21.2",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-cypress": "^7.0.2",
