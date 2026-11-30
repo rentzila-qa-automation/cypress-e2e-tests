@@ -17,35 +17,6 @@ const SEL = {
   phoneInputError: '[data-testid="input_OwnerProfileNumber"][class*="OwnerProfileNumber_error"]',
 };
 
-export const PROFILE_TEXT = {
-  surname: 'Прізвище',
-  name: "Ім'я",
-  middleName: 'По-батькові',
-  telegram: 'Telegram',
-  personType: 'Тип особи, до якої належите',
-  legalEntity: 'Юридична особа',
-  legalEntityType: 'Тип юридичної особи',
-  legalEntityCode: 'ЄДРПОУ для юридичних осіб',
-  privatePerson: 'Приватна особа',
-  taxNumber: 'РНОКПП (ІПН)',
-  fop: 'ФОП',
-  fopTaxNumber: 'РНОКПП (ІПН) для ФОП',
-  legalEntityName: 'Назва юридичної особи',
-  city: 'Місто',
-};
-
-export const PROFILE_ERRORS = {
-  legalEntityCodeTooShort: 'Код ЄДРПОУ не може бути коротше 8 символів',
-  taxNumberTooShort: 'Код ІПН не може бути коротше 10 символів',
-  surnameLettersOnly: 'Прізвище має містити лише літери',
-  nameLettersOnly: "Ім'я має містити лише літери",
-  middleNameLettersOnly: 'По-батькові має містити лише літери',
-  invalidPhone: 'Некоректний номер телефону',
-  required: 'Це поле обов’язкове',
-  invalidCity: 'Некоректно введена назва населеного пункту',
-  phoneNotVerified: 'Спочатку верифікуйте номер телефону',
-};
-
 class ProfilePage extends BasePage {
   protected readonly path = '/owner-cabinet/';
 
