@@ -72,6 +72,12 @@ class ProfilePage extends BasePage {
     this.getSelect(title).click();
     cy.contains(SEL.selectOption, option).click();
   }
+
+  reloadAndWaitForProfile() {
+    cy.intercept('GET', '**/api/auth/users/me/').as('getProfile');
+    cy.reload();
+    cy.wait('@getProfile');
+  }
 }
 
 export default new ProfilePage();

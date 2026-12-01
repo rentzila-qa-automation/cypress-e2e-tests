@@ -130,8 +130,7 @@ describe('Profile: Basic Information', () => {
       profilePage.getFieldInError(profileText.city).should('be.visible');
       profilePage.getFieldError(profileText.city).should('have.text', profileErrors.invalidCity);
 
-      cy.reload();
-      profilePage.getFieldInput(profileText.surname).should('not.have.value', '');
+      profilePage.reloadAndWaitForProfile();
       profilePage.getFieldInput(profileText.city).should('not.have.value', city);
     });
   });
