@@ -48,6 +48,10 @@ class HomePage extends BasePage {
     return cy.get(SEL.equipmentItems);
   }
 
+  getEquipmentItemId(index: number) {
+    return this.getEquipmentItems().eq(index).invoke('attr', 'data-testid');
+  }
+
   getConsultationForm() {
     return cy.get(SEL.consultationForm);
   }
