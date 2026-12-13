@@ -1,6 +1,5 @@
 import ownerTendersPage from '../../pages/OwnerTendersPage';
 import createTenderPage, { ERR } from '../../pages/CreateTenderPage';
-import { loginAsPrivatePerson, loginAsTenderOwner } from '../../support/tenderUser';
 import { RESTRICTED_SYMBOLS } from '../../support/inputHelpers';
 
 const VALID = {
@@ -15,7 +14,7 @@ const CREATE_TENDER_PATH = '/create-tender/';
 describe('G6 Tender Lifecycle', () => {
   describe('Create tender (ФОП / Юридична особа)', () => {
     beforeEach(() => {
-      loginAsTenderOwner();
+      cy.loginAs('tenderOwner');
       ownerTendersPage.open();
     });
 
@@ -29,21 +28,23 @@ describe('G6 Tender Lifecycle', () => {
       createTenderPage.getTab1().should('contain.text', 'Основна інформація');
       createTenderPage.getPanel1().should('be.visible');
 
-      // 2. Перевірка помилок порожньої форми
+      // 2. Порожня форма: кожна помилка перевіряється під своїм полем
       createTenderPage.next();
-      createTenderPage.expectError(ERR.nameShort);
-      createTenderPage.expectError(ERR.required);
-      createTenderPage.expectError(ERR.invalidPlace);
-      createTenderPage.expectError(ERR.descShort);
+      createTenderPage.expectError('name', ERR.nameShort);
+      createTenderPage.expectError('service', ERR.required);
+      createTenderPage.expectError('endDate', ERR.required);
+      createTenderPage.expectError('budget', ERR.required);
+      createTenderPage.expectError('location', ERR.invalidPlace);
+      createTenderPage.expectError('description', ERR.descShort);
 
       // 3. Валідація поля "Назва тендера"
       createTenderPage.fillName('');
       createTenderPage.next();
-      createTenderPage.expectError(ERR.nameShort);
+      createTenderPage.expectError('name', ERR.nameShort);
 
       createTenderPage.fillName('Tender na'); // 9 символів
       createTenderPage.next();
-      createTenderPage.expectError(ERR.nameShort);
+      createTenderPage.expectError('name', ERR.nameShort);
 
       RESTRICTED_SYMBOLS.forEach((s) => {
         createTenderPage.fillName(`Tender name ${s}`);
@@ -56,6 +57,7 @@ describe('G6 Tender Lifecycle', () => {
       createTenderPage.getName().invoke('val').should('have.length', 70);
       createTenderPage.fillName(VALID.name);
       createTenderPage.getName().should('have.value', VALID.name);
+      createTenderPage.expectNoError('name');
 
       // 4. Валідація поля "Знайдіть послугу, яку необхідно виконати"
       createTenderPage.chooseService(VALID.service);
@@ -63,7 +65,7 @@ describe('G6 Tender Lifecycle', () => {
       createTenderPage.getServiceClear().should('not.exist');
       createTenderPage.getService().should('have.value', '');
       createTenderPage.next();
-      createTenderPage.expectError(ERR.required);
+      createTenderPage.expectError('service', ERR.required);
 
       RESTRICTED_SYMBOLS.forEach((s) => {
         createTenderPage.fillService(`${VALID.service} ${s}`);
@@ -82,7 +84,7 @@ describe('G6 Tender Lifecycle', () => {
       // 5. Валідація поля "Закінчення"
       createTenderPage.pickLessThan24hEndDate();
       createTenderPage.next();
-      createTenderPage.expectError(ERR.period24h);
+      createTenderPage.expectError('endDate', ERR.period24h);
 
       createTenderPage.getEndDate().invoke('val').then((prevDate) => {
         createTenderPage.tryPickDisabledDay('endDate');
@@ -92,29 +94,32 @@ describe('G6 Tender Lifecycle', () => {
 
       createTenderPage.pickValidEndDate();
       createTenderPage.getWorkPeriod().should('be.visible');
+      createTenderPage.expectNoError('endDate');
 
       // 6. Валідація поля "Період виконання робіт"
+      // Бюджет на цьому етапі ще порожній, тому помилки перевіряються саме в блоці "workPeriod"
       createTenderPage.clearWorkPeriodIfNeeded();
       createTenderPage.next();
-      createTenderPage.expectError(ERR.required);
+      createTenderPage.expectError('workPeriod', ERR.required);
 
       createTenderPage.tryPickDisabledDay('workPeriod');
       createTenderPage.next();
-      createTenderPage.expectError(ERR.required);
+      createTenderPage.expectError('workPeriod', ERR.required);
 
       createTenderPage.pickWorkPeriod(1);
       createTenderPage.next();
-      createTenderPage.expectError(ERR.required);
+      createTenderPage.expectError('workPeriod', ERR.required);
 
       createTenderPage.pickWorkPeriod(2);
       createTenderPage.getWorkPeriod()
         .invoke('val')
         .should('match', /\d{2}\.\d{2}\.\d{4}\s*-\s*\d{2}\.\d{2}\.\d{4}/);
+      createTenderPage.expectNoError('workPeriod');
 
       // 7. Валідація поля "Оголошений бюджет"
       createTenderPage.fillBudget('');
       createTenderPage.next();
-      createTenderPage.expectError(ERR.required);
+      createTenderPage.expectError('budget', ERR.required);
 
       RESTRICTED_SYMBOLS.concat('a').forEach((s) => {
         createTenderPage.fillBudget(s);
@@ -131,15 +136,16 @@ describe('G6 Tender Lifecycle', () => {
       createTenderPage.getBudget().should('have.value', '111111111');
       createTenderPage.fillBudget(VALID.budget);
       createTenderPage.getBudget().should('have.value', VALID.budget);
+      createTenderPage.expectNoError('budget');
 
       // 8. Валідація поля "Додаткова інформація"
       createTenderPage.fillDescription('');
       createTenderPage.next();
-      createTenderPage.expectError(ERR.descShort);
+      createTenderPage.expectError('description', ERR.descShort);
 
       createTenderPage.fillDescription('Цей тендер надає послуги з перевезення.'); // 39 символів
       createTenderPage.next();
-      createTenderPage.expectError(ERR.descShort);
+      createTenderPage.expectError('description', ERR.descShort);
 
       RESTRICTED_SYMBOLS.forEach((s) => {
         createTenderPage.fillDescription(`Цей тендер надає послуги з перевезення урожаю ${s}`);
@@ -151,6 +157,7 @@ describe('G6 Tender Lifecycle', () => {
       });
       createTenderPage.fillDescription(VALID.description);
       createTenderPage.getDescription().should('have.value', VALID.description);
+      createTenderPage.expectNoError('description');
 
       // 9. Валідація поля "Місце виконання робіт на карті" (локація ще не вибрана -> не перекине на крок 2)
       createTenderPage.getLocation()
@@ -161,7 +168,7 @@ describe('G6 Tender Lifecycle', () => {
       createTenderPage.getMapCanvas().should('be.visible');
       createTenderPage.closeMap();
       createTenderPage.next();
-      createTenderPage.expectError(ERR.invalidPlace);
+      createTenderPage.expectError('location', ERR.invalidPlace);
       createTenderPage.getPanel1().should('be.visible');
       createTenderPage.getLocation().should('have.text', 'Виберіть на мапі');
 
@@ -188,7 +195,8 @@ describe('G6 Tender Lifecycle', () => {
 
   describe('Private person', () => {
     beforeEach(() => {
-      loginAsPrivatePerson();
+      // Назву ролі звірити з README (список ролей cy.loginAs)
+      cy.loginAs('user');
     });
 
     it('C561 Verify "Приватна особа" can\'t create tender', () => {

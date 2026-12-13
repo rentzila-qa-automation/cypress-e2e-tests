@@ -1,5 +1,4 @@
-import { fillInput } from './fillInput';
-import { pasteInto } from '../support/inputHelpers';
+import { pasteInto, typeInto } from '../support/inputHelpers';
 
 const SEL = {
   // Вкладка та панель кроку 1 (MUI генерує динамічний префікс mui-p-XXXXX)
@@ -47,6 +46,49 @@ export const ERR = {
   serviceNotFound: /На жаль, послугу[\s\S]*не знайдено в нашій базі/,
 };
 
+export type TenderField = 'name' | 'service' | 'endDate' | 'workPeriod' | 'budget' | 'location' | 'description';
+
+const ALL_FIELDS: TenderField[] = ['name', 'service', 'endDate', 'workPeriod', 'budget', 'location', 'description'];
+
+// "Початок" (eq(0)) навмисно не входить: це не поле, яке перевіряється в C231
+const CONTROL_SEL: Record<Exclude<TenderField, 'endDate' | 'workPeriod'>, string> = {
+  name: SEL.name,
+  service: `${SEL.service}, ${SEL.selectedService}`, // після вибору послуги input замінюється на "вибране значення"
+  budget: SEL.budget,
+  location: SEL.locationInput,
+  description: SEL.description,
+};
+
+function controlOf($root: JQuery<HTMLElement>, field: TenderField): JQuery<HTMLElement> {
+  if (field === 'endDate') return $root.find(SEL.datePickerInput).eq(1);
+  if (field === 'workPeriod') return $root.find(SEL.datePickerInput).eq(2);
+  return $root.find(CONTROL_SEL[field]);
+}
+
+/**
+ * Блок конкретного поля: найвищий предок його контрола, який ще НЕ містить контролів інших полів.
+ * Помилки, знайдені всередині цього блоку, належать саме цьому полю, а не сусідньому.
+ */
+function fieldScope($root: JQuery<HTMLElement>, field: TenderField): JQuery<HTMLElement> {
+  const others = ALL_FIELDS.filter((f) => f !== field).reduce<HTMLElement[]>(
+    (acc, f) => acc.concat(controlOf($root, f).toArray()),
+    [],
+  );
+
+  let $scope = controlOf($root, field).first();
+  while ($scope.length) {
+    const parent = $scope.parent()[0];
+    if (!parent || parent === $root[0]) break;
+    if (others.some((el) => parent.contains(el))) break;
+    $scope = Cypress.$(parent);
+  }
+  return $scope;
+}
+
+function matchesText(content: string, text: string | RegExp): boolean {
+  return typeof text === 'string' ? content.includes(text) : text.test(content);
+}
+
 class CreateTenderPage {
   getTab1() { return cy.get(SEL.tab1); }
   getPanel1() { return cy.get(SEL.panel1); }
@@ -88,30 +130,46 @@ class CreateTenderPage {
     });
   }
 
-  expectError(text: string | RegExp): void {
-    const visibleErrors = SEL.fieldError
-      .split(',')
-      .map((s) => `${s.trim()}:visible`)
-      .join(', ');
+  /** Помилка з потрібним текстом має бути видима саме в блоці вказаного поля (і в зоні видимості екрана). */
+  expectError(field: TenderField, text: string | RegExp): void {
+    cy.get('body').should(($body) => {
+      expect(controlOf($body, field).length, `control of "${field}" is on the page`).to.be.greaterThan(0);
 
-    cy.contains(visibleErrors, text)
-      .should('be.visible')
-      .and(($e) => {
-        const rect = $e[0].getBoundingClientRect();
-        expect(rect.top, 'error is inside the viewport').to.be.within(-5, Cypress.config('viewportHeight'));
-      });
-  }
+      const matches = fieldScope($body, field)
+        .find(SEL.fieldError)
+        .filter(':visible')
+        .filter((_, el) => matchesText(el.textContent ?? '', text));
 
-  expectNoErrors(): void {
-    cy.get('body').then(($body) => {
-      if ($body.find(SEL.fieldError).length > 0) {
-        cy.get(SEL.fieldError).should('not.be.visible');
-      }
+      expect(matches.length, `error ${String(text)} is shown under "${field}"`).to.be.greaterThan(0);
+
+      const top = matches[0].getBoundingClientRect().top;
+      expect(top, `error under "${field}" is inside the viewport`).to.be.within(
+        -5,
+        Cypress.config('viewportHeight'),
+      );
     });
   }
 
+  /** У блоці вказаного поля немає жодної видимої помилки. */
+  expectNoError(field: TenderField): void {
+    cy.get('body').should(($body) => {
+      expect(controlOf($body, field).length, `control of "${field}" is on the page`).to.be.greaterThan(0);
+
+      const visible = fieldScope($body, field)
+        .find(SEL.fieldError)
+        .filter(':visible')
+        .filter((_, el) => (el.textContent ?? '').trim() !== '');
+
+      expect(visible.length, `no error is shown under "${field}"`).to.equal(0);
+    });
+  }
+
+  expectNoErrors(): void {
+    ALL_FIELDS.forEach((field) => this.expectNoError(field));
+  }
+
   fillName(v: string) {
-    fillInput(SEL.name, v);
+    typeInto(SEL.name, v);
     this.getName().blur();
   }
 
@@ -120,11 +178,11 @@ class CreateTenderPage {
     this.getName().blur();
   }
 
-  fillService(v: string) { fillInput(SEL.service, v); }
+  fillService(v: string) { typeInto(SEL.service, v); }
   pasteService(v: string) { pasteInto(SEL.service, v); }
 
   chooseService(query: string, option = query): void {
-    fillInput(SEL.service, query);
+    typeInto(SEL.service, query);
     cy.contains(SEL.serviceOption, option).should('be.visible').click();
   }
 
@@ -218,7 +276,7 @@ class CreateTenderPage {
   }
 
   fillBudget(v: string) {
-    fillInput(SEL.budget, v);
+    typeInto(SEL.budget, v);
     this.getBudget().blur();
   }
 
@@ -236,7 +294,7 @@ class CreateTenderPage {
   }
 
   fillDescription(v: string) {
-    fillInput(SEL.description, v);
+    typeInto(SEL.description, v);
     this.getDescription().blur();
   }
 
