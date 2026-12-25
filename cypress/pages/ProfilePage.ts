@@ -15,6 +15,10 @@ const SEL = {
   phoneInput: '[data-testid="input_OwnerProfileNumber"]',
   phoneError: '[data-testid="phoneError_OwnerProfileNumber"]',
   phoneInputError: '[data-testid="input_OwnerProfileNumber"][class*="OwnerProfileNumber_error"]',
+  notificationPopup: '[data-testid="NotificationLikePopup"]',
+  selectValue: '[class*="CustomSelect_value"]',
+  viberInput: 'input[class*="OwnerProfileAdditionalInfo_input"]',
+  cityOption: '[data-testid="li_CityDropdown"]',
 };
 
 class ProfilePage extends BasePage {
@@ -48,12 +52,29 @@ class ProfilePage extends BasePage {
     fillInput(SEL.phoneInput, value);
   }
 
+  fillViber(value: string) {
+    fillInput(SEL.viberInput, value);
+  }
+
+  selectCity(title: string, city: string) {
+    this.fillField(title, city);
+    cy.contains(SEL.cityOption, new RegExp(`^${city}$`)).click();
+  }
+
   getPhoneError() {
     return cy.get(SEL.phoneError);
   }
 
   getPhoneInError() {
     return cy.get(SEL.phoneInputError);
+  }
+
+  getNotificationPopup() {
+    return cy.get(SEL.notificationPopup);
+  }
+
+  getViberInput() {
+    return cy.get(SEL.viberInput);
   }
 
   clickSave() {
@@ -66,6 +87,10 @@ class ProfilePage extends BasePage {
 
   getSelectStar(title: string) {
     return cy.contains(SEL.personTypeWrapper, title).find(SEL.selectTitleStar);
+  }
+
+  getSelectValue(title: string) {
+    return cy.contains(SEL.personTypeWrapper, title).find(SEL.selectValue);
   }
 
   selectOption(title: string, option: string) {

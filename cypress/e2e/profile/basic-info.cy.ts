@@ -1,5 +1,8 @@
 import profilePage from '../../pages/ProfilePage';
-import { fieldLimits, invalidValues, profileText, profileErrors } from '../../fixtures/profile.json';
+import { fieldLimits, invalidValues, profileText, profileErrors, profileMessages } from '../../fixtures/profile.json';
+import { faker } from '@faker-js/faker';
+import { generateValidPhone } from '../../utils/ConsultationData';
+import { generateTaxNumber, generateLegalEntityCode } from '../../utils/ProfileData';
 
 const longString = 'A'.repeat(Math.max(...Object.values(fieldLimits)) + 1);
 const longDigits = '3'.repeat(fieldLimits.taxNumber + 1);
@@ -142,4 +145,110 @@ describe('Profile: Basic Information', () => {
     profilePage.getPhoneInError().should('be.visible');
     profilePage.getPhoneError().should('have.text', profileErrors.phoneNotVerified);
   });
+
+  it(
+    "C342: Verify that the 'Виберіть тип особи', 'РНОКПП (ІПН)', 'Тип юридичної особи' fields work correctly " +
+      "and that 'ЄДРПОУ для юридичних осіб' field accept only digits",
+    () => {
+      const fopTaxNumber = generateTaxNumber();
+      const privatePersonTaxNumber = generateTaxNumber();
+      const legalEntityCode = generateLegalEntityCode();
+
+      profilePage.selectOption(profileText.personType, profileText.fop);
+      profilePage.getFieldInput(profileText.fopTaxNumber).should('be.visible');
+      profilePage.fillField(profileText.fopTaxNumber, fopTaxNumber);
+      profilePage.clickSave();
+      profilePage.getNotificationPopup().should('be.visible').and('contain.text', profileMessages.profileUpdated);
+      profilePage.reloadAndWaitForProfile();
+      profilePage.getFieldInput(profileText.fopTaxNumber).should('have.value', fopTaxNumber);
+
+      profilePage.selectOption(profileText.personType, profileText.privatePerson);
+      profilePage.getFieldInput(profileText.taxNumber).should('be.visible');
+      profilePage.fillField(profileText.taxNumber, privatePersonTaxNumber);
+      profilePage.clickSave();
+      profilePage.getNotificationPopup().should('be.visible').and('contain.text', profileMessages.profileUpdated);
+      profilePage.reloadAndWaitForProfile();
+      profilePage.getFieldInput(profileText.taxNumber).should('have.value', privatePersonTaxNumber);
+
+      profilePage.selectOption(profileText.personType, profileText.legalEntity);
+      checkLegalEntityFieldsShown();
+      profileText.legalEntityTypes.forEach((type) => {
+        profilePage.selectOption(profileText.legalEntityType, type);
+        profilePage.getSelectValue(profileText.legalEntityType).should('have.text', type);
+      });
+      invalidValues.nonDigits.forEach((value) => {
+        profilePage.fillField(profileText.legalEntityCode, value);
+        profilePage.getFieldInput(profileText.legalEntityCode).should('have.value', '');
+      });
+      profilePage.fillField(profileText.legalEntityCode, legalEntityCode);
+      profilePage.getFieldInput(profileText.legalEntityCode).should('have.value', legalEntityCode);
+    },
+  );
+
+  it(
+    'C341: Verify that user is able to fill all input fields on the page and the changes saved ' +
+      "and success message is displayed after user click 'Зберегти' button",
+    () => {
+      const surname = faker.person.lastName();
+      const name = faker.person.firstName();
+      const middleName = faker.person.middleName();
+      const taxNumber = generateTaxNumber();
+      const telegram = faker.string.alpha(10);
+      const viber = generateValidPhone();
+      const city = faker.helpers.arrayElement(profileText.cities);
+      const legalEntityType = faker.helpers.arrayElement(profileText.legalEntityTypes);
+      const legalEntityCode = generateLegalEntityCode();
+      const legalEntityName = faker.company.name();
+
+      const checkCommonFieldsSaved = () => {
+        profilePage
+          .getViberInput()
+          .invoke('val')
+          .invoke('replace', /[^\d+]/g, '')
+          .should('eq', viber);
+        profilePage.getFieldInput(profileText.surname).should('have.value', surname);
+        profilePage.getFieldInput(profileText.name).should('have.value', name);
+        profilePage.getFieldInput(profileText.middleName).should('have.value', middleName);
+        profilePage.getFieldInput(profileText.telegram).should('have.value', telegram);
+        profilePage.getFieldInput(profileText.city).should('have.value', city);
+      };
+
+      profilePage.selectOption(profileText.personType, profileText.privatePerson);
+      profilePage.fillField(profileText.surname, surname);
+      profilePage.fillField(profileText.name, name);
+      profilePage.fillField(profileText.middleName, middleName);
+      profilePage.fillField(profileText.telegram, telegram);
+      profilePage.fillField(profileText.taxNumber, taxNumber);
+      profilePage.fillViber(viber);
+      profilePage.selectCity(profileText.city, city);
+      profilePage.clickSave();
+      profilePage.getNotificationPopup().should('be.visible').and('contain.text', profileMessages.profileUpdated);
+      profilePage.reloadAndWaitForProfile();
+
+      profilePage.getSelectValue(profileText.personType).should('have.text', profileText.privatePerson);
+      checkCommonFieldsSaved();
+      profilePage.getFieldInput(profileText.taxNumber).should('have.value', taxNumber);
+
+      profilePage.selectOption(profileText.personType, profileText.fop);
+      profilePage.clickSave();
+      profilePage.getNotificationPopup().should('be.visible').and('contain.text', profileMessages.profileUpdated);
+      profilePage.reloadAndWaitForProfile();
+      profilePage.getSelectValue(profileText.personType).should('have.text', profileText.fop);
+      checkCommonFieldsSaved();
+      profilePage.getFieldInput(profileText.fopTaxNumber).should('have.value', taxNumber);
+
+      profilePage.selectOption(profileText.personType, profileText.legalEntity);
+      profilePage.selectOption(profileText.legalEntityType, legalEntityType);
+      profilePage.fillField(profileText.legalEntityCode, legalEntityCode);
+      profilePage.fillField(profileText.legalEntityName, legalEntityName);
+      profilePage.clickSave();
+      profilePage.getNotificationPopup().should('be.visible').and('contain.text', profileMessages.profileUpdated);
+      profilePage.reloadAndWaitForProfile();
+      profilePage.getSelectValue(profileText.personType).should('have.text', profileText.legalEntity);
+      checkCommonFieldsSaved();
+      profilePage.getSelectValue(profileText.legalEntityType).should('have.text', legalEntityType);
+      profilePage.getFieldInput(profileText.legalEntityCode).should('have.value', legalEntityCode);
+      profilePage.getFieldInput(profileText.legalEntityName).should('have.value', legalEntityName);
+    },
+  );
 });

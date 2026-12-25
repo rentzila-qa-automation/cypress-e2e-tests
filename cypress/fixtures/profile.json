@@ -12,7 +12,8 @@
     "shortPhone": "+38012345678",
     "unknownOperatorPhone": "+380494882982",
     "invalidCities": ["Киев", "Варшава"],
-    "unverifiedPhone": "+380671234567"
+    "unverifiedPhone": "+380671234567",
+    "nonDigits": ["test", "___", "!^*"]
   },
   "profileText": {
     "surname": "Прізвище",
@@ -28,7 +29,9 @@
     "fop": "ФОП",
     "fopTaxNumber": "РНОКПП (ІПН) для ФОП",
     "legalEntityName": "Назва юридичної особи",
-    "city": "Місто"
+    "city": "Місто",
+    "legalEntityTypes": ["ТОВ", "ВАТ", "ЗАТ"],
+    "cities": ["Київ", "Львів", "Одеса", "Харків"]
   },
   "profileErrors": {
     "legalEntityCodeTooShort": "Код ЄДРПОУ не може бути коротше 8 символів",
@@ -40,5 +43,8 @@
     "required": "Це поле обов’язкове",
     "invalidCity": "Некоректно введена назва населеного пункту",
     "phoneNotVerified": "Спочатку верифікуйте номер телефону"
+  },
+  "profileMessages": {
+    "profileUpdated": "Ви успішно відредагували профіль"
   }
 }
