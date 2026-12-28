@@ -8,3 +8,7 @@ export function generateTaxNumber(): string {
 export function generateLegalEntityCode(): string {
   return faker.string.numeric(fieldLimits.legalEntityCode);
 }
+
+export function generateFileName(ext: string): string {
+  return faker.string.alpha(10) + '.' + ext;
+}

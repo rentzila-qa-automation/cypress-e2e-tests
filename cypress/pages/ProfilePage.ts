@@ -19,6 +19,12 @@ const SEL = {
   selectValue: '[class*="CustomSelect_value"]',
   viberInput: 'input[class*="OwnerProfileAdditionalInfo_input"]',
   cityOption: '[data-testid="li_CityDropdown"]',
+  photoInput: '[data-testid="leftsideFile"]',
+  photo: '[class*="OwnerProfileForm_avatar"] [data-testid="photo"]',
+  photoErrorPopup: '[data-testid="errorPopup"]',
+  popupCloseIcon: '[data-testid="closeIcon"]',
+  popupOverlay: '[data-testid="wrapper"]',
+  popupOkButton: '[class*="NotValidImagePopup_buttonContainer"] button'
 };
 
 class ProfilePage extends BasePage {
@@ -46,6 +52,10 @@ class ProfilePage extends BasePage {
 
   getFieldInError(title: string) {
     return cy.contains(SEL.fieldWrapper, title).find(SEL.fieldInputError);
+  }
+
+  getPhotoErrorPopup() {
+    return cy.get(SEL.photoErrorPopup);
   }
 
   fillPhone(value: string) {
@@ -77,8 +87,24 @@ class ProfilePage extends BasePage {
     return cy.get(SEL.viberInput);
   }
 
+  getPhoto() {
+    return cy.get(SEL.photo);
+  }
+
   clickSave() {
     cy.get(SEL.saveButton).click();
+  }
+
+  clickPopupOk() {
+    cy.get(SEL.popupOkButton).click();
+  }
+
+  clickPopupClose() {
+    cy.get(SEL.popupCloseIcon).click();
+  }
+
+  clickOutsidePopup() {
+    cy.get(SEL.popupOverlay).click('topLeft');
   }
 
   getSelect(title: string) {
@@ -102,6 +128,14 @@ class ProfilePage extends BasePage {
     cy.intercept('GET', '**/api/auth/users/me/').as('getProfile');
     cy.reload();
     cy.wait('@getProfile');
+  }
+
+  uploadPhoto(filePath: string, fileName: string, size: number) {
+    cy.readFile(filePath, null).then((file) => {
+      const padding = Cypress.Buffer.alloc(size - file.length);
+      const contents = Cypress.Buffer.concat([file, padding]);
+      cy.get(SEL.photoInput).selectFile({contents, fileName}, {force: true});
+    })
   }
 }
 
